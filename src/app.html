@@ -1,9 +1,60 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<script>
+			(function () {
+				function showBootAlert(message) {
+					var container = document.getElementById("boot-alerts");
+					if (!container) {
+						container = document.createElement("div");
+						container.id = "boot-alerts";
+						container.setAttribute("dir", "rtl");
+						container.style.cssText =
+							"position:fixed;top:1rem;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:0.5rem;width:min(92vw,620px);pointer-events:none;font-family:sans-serif;";
+						(document.body || document.documentElement).appendChild(container);
+					}
+					var box = document.createElement("div");
+					box.textContent = message;
+					box.style.cssText =
+						"padding:0.75rem 1.2rem;border-radius:0.5rem;background:rgba(15,18,24,0.92);border:1px solid rgba(248,113,113,0.8);color:#f8fafc;font-size:1.05rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.45);";
+					container.appendChild(box);
+					setTimeout(function () {
+						if (box.parentNode) box.parentNode.removeChild(box);
+					}, 5000);
+				}
+
+				window.__adhanAppReady = false;
+
+				window.addEventListener(
+					"error",
+					function (event) {
+						if (window.__adhanAppReady) return;
+						var target = event && event.target;
+						if (target && target !== window) {
+							var src = target.src || target.href || "";
+							showBootAlert("فشل تحميل ملف: " + (src || target.tagName || "مورد"));
+							return;
+						}
+						showBootAlert(
+							"خطأ أثناء تحميل التطبيق: " +
+								((event && event.message) || "خطأ غير متوقع"),
+						);
+					},
+					true,
+				);
+
+				window.addEventListener("unhandledrejection", function (event) {
+					if (window.__adhanAppReady) return;
+					var reason = event && event.reason;
+					var msg =
+						reason && reason.message ? reason.message : String(reason || "خطأ غير متوقع");
+					showBootAlert("خطأ أثناء تشغيل التطبيق: " + msg);
+				});
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

@@ -3,6 +3,7 @@
 
   import Alerts from "#lib/components/Alerts.svelte";
   import { createScenarioCycler } from "../cycle";
+  import { pushAlert } from "../stores/alerts.svelte";
   import { formatArabicDate, resolveCurrentDate } from "../utils/clock";
   import { initOfflineSupport } from "../utils/offline";
   import Duaa from "./Duaa/Duaa.svelte";
@@ -20,7 +21,12 @@
   let slideTimer: ReturnType<typeof setInterval> | undefined;
 
   function recalculate() {
-    currentDate = resolveCurrentDate(true);
+    try {
+      currentDate = resolveCurrentDate(true);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      pushAlert("error", `خطأ في تحديث المواقيت: ${detail}`);
+    }
   }
 
   function resetSlideTimer() {
@@ -29,11 +35,21 @@
   }
 
   function cycle() {
-    step = cycler.cycle();
+    try {
+      step = cycler.cycle();
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      pushAlert("error", `خطأ في تبديل الشاشة: ${detail}`);
+    }
   }
 
   function prev() {
-    step = cycler.prev();
+    try {
+      step = cycler.prev();
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      pushAlert("error", `خطأ في الرجوع للشاشة: ${detail}`);
+    }
   }
 
   function handleKeydown(event: KeyboardEvent) {
@@ -48,7 +64,58 @@
     }
   }
 
+  function checkBrowserSupport() {
+    const missing: string[] = [];
+    try {
+      if (typeof localStorage === "undefined") missing.push("التخزين المحلي");
+    } catch {
+      missing.push("التخزين المحلي");
+    }
+    if (typeof ResizeObserver === "undefined") missing.push("تحجيم الشاشة التلقائي");
+    if (typeof caches === "undefined") missing.push("ذاكرة التخزين المؤقت");
+    if (!navigator.storage?.persist) missing.push("التخزين الدائم");
+
+    if (missing.length > 0) {
+      pushAlert(
+        "warning",
+        `ميزات غير مدعومة في المتصفح: ${missing.join("، ")}`,
+      );
+    }
+  }
+
   onMount(() => {
+    (window as Window & { __adhanAppReady?: boolean }).__adhanAppReady = true;
+
+    const handleWindowError = (event: ErrorEvent | Event) => {
+      const target = event.target;
+      if (target && target !== window && target instanceof HTMLElement) {
+        const src =
+          (target as HTMLImageElement).src ||
+          (target as HTMLLinkElement).href ||
+          target.tagName;
+        pushAlert("error", `فشل تحميل مورد: ${src}`);
+        return;
+      }
+
+      const detail =
+        event instanceof ErrorEvent && event.message
+          ? event.message
+          : "خطأ غير متوقع";
+      pushAlert("error", `خطأ غير متوقع: ${detail}`);
+    };
+
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      const reason =
+        event.reason instanceof Error
+          ? event.reason.message
+          : String(event.reason ?? "خطأ غير متوقع");
+      pushAlert("error", `خطأ غير متوقع: ${reason}`);
+    };
+
+    window.addEventListener("error", handleWindowError, true);
+    window.addEventListener("unhandledrejection", handleUnhandledRejection);
+
+    checkBrowserSupport();
     recalculate();
     resetSlideTimer();
 
@@ -56,6 +123,8 @@
     const cleanupOffline = initOfflineSupport(recalculate);
 
     return () => {
+      window.removeEventListener("error", handleWindowError, true);
+      window.removeEventListener("unhandledrejection", handleUnhandledRejection);
       if (slideTimer) clearInterval(slideTimer);
       clearInterval(recalcTimer);
       cleanupOffline();
