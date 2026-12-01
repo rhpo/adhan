@@ -38,7 +38,8 @@
 <style>
   .stage {
     display: grid;
-    place-items: center;
+    justify-items: center;
+    align-items: center;
   }
 
   .slide {

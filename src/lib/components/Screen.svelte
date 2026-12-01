@@ -40,14 +40,17 @@
   onMount(() => {
     updateScale();
 
-    const observer = new ResizeObserver(updateScale);
-    if (contentEl) {
+    let observer: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== "undefined" && contentEl) {
+      observer = new ResizeObserver(updateScale);
       observer.observe(contentEl);
     }
 
+    const settleTimer = window.setTimeout(updateScale, 100);
     window.addEventListener("resize", updateScale);
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
+      window.clearTimeout(settleTimer);
       window.removeEventListener("resize", updateScale);
     };
   });
@@ -68,7 +71,10 @@
 <style>
   main {
     position: absolute;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -82,6 +88,6 @@
   }
 
   .content {
-    width: max-content;
+    display: inline-block;
   }
 </style>

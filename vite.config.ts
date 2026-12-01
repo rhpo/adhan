@@ -15,5 +15,8 @@ export default defineConfig({
 			paths: { relative: true }
 		})
 	],
-	build: { assetsInlineLimit: Infinity }
+	build: {
+		target: 'es2015',
+		assetsInlineLimit: Infinity
+	}
 });

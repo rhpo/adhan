@@ -31,7 +31,8 @@
     flex-direction: column;
     align-items: center;
     gap: 0.5rem;
-    width: min(92vw, 620px);
+    width: 92vw;
+    max-width: 620px;
     pointer-events: none;
   }
 

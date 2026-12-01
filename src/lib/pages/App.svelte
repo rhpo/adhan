@@ -189,6 +189,7 @@
     border-radius: 0.45rem;
     background: rgba(15, 18, 24, 0.65);
     border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 1.25rem;
     font-size: clamp(1rem, 2vh, 1.5rem);
     font-weight: 600;
     white-space: nowrap;

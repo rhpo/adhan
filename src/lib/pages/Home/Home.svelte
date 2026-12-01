@@ -81,7 +81,8 @@
 <style>
   .stage {
     display: grid;
-    place-items: center;
+    justify-items: center;
+    align-items: center;
   }
 
   .stage.full-width {
@@ -112,6 +113,12 @@
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
+  }
+
+  @supports not (gap: 1px) {
+    .rows > :global(* + *) {
+      margin-top: 0.6rem;
+    }
   }
 
   .row {

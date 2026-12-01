@@ -16,7 +16,7 @@
 
 <style>
   main {
-    background: rgba(20, 24, 30, 0.45);
+    background: rgba(20, 24, 30, 0.62);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.16);
