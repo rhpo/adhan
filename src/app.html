@@ -64,6 +64,19 @@
 						reason && reason.message ? reason.message : String(reason || "خطأ غير متوقع");
 					showBootAlert("خطأ أثناء تشغيل التطبيق: " + msg);
 				});
+
+				setTimeout(function () {
+					if (window.__adhanAppReady) return;
+					var hasModules = "noModule" in document.createElement("script");
+					var hasProxy = typeof Proxy !== "undefined";
+					showBootAlert(
+						"تعذّر تشغيل التطبيق على هذا المتصفح (Modules: " +
+							hasModules +
+							", Proxy: " +
+							hasProxy +
+							")",
+					);
+				}, 3000);
 			})();
 		</script>
 		%sveltekit.head%
