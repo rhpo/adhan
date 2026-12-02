@@ -13,7 +13,11 @@ interface OfflineState {
 }
 
 async function ensurePersistentStorage(): Promise<boolean> {
-  if (typeof navigator === "undefined" || !navigator.storage?.persist) {
+  if (
+    typeof navigator === "undefined" ||
+    !navigator.storage ||
+    !navigator.storage.persist
+  ) {
     return false;
   }
 
@@ -65,7 +69,7 @@ async function fetchServerVersionAndSync(
     if (!response.ok) return null;
 
     if (syncClockFromServer(response.headers.get("date"))) {
-      onTimeSync?.();
+      if (onTimeSync) onTimeSync();
     }
 
     const data = (await response.json()) as { version?: string };
@@ -91,14 +95,23 @@ async function checkForUpdate(
     } else if (serverVersion && knownVersion && serverVersion !== knownVersion) {
       pushAlert("info", "تم العثور على تحديث جديد، جارٍ التحديث...");
       saveOfflineSnapshot(persisted, serverVersion);
-      await registration?.update();
+      if (registration) await registration.update();
       return;
     }
 
-    await registration?.update();
+    if (registration) await registration.update();
   } catch {
     pushAlert("warning", "تعذّر التحقق من وجود تحديث جديد");
   }
+}
+
+function registerClassicOrDevServiceWorker(): Promise<ServiceWorkerRegistration> {
+  if (import.meta.env.DEV) {
+    return navigator.serviceWorker.register("/service-worker.js", {
+      type: "module",
+    });
+  }
+  return navigator.serviceWorker.register("./service-worker.js");
 }
 
 /**
@@ -111,7 +124,9 @@ export function initOfflineSupport(onTimeSync?: () => void): () => void {
   let activeRegistration: ServiceWorkerRegistration | undefined;
   let reloading = false;
   let persistedStorage = false;
-  const hadController = Boolean(navigator.serviceWorker?.controller);
+  const hadController = Boolean(
+    navigator.serviceWorker && navigator.serviceWorker.controller,
+  );
 
   void ensurePersistentStorage().then((persisted) => {
     persistedStorage = persisted;
@@ -147,7 +162,7 @@ export function initOfflineSupport(onTimeSync?: () => void): () => void {
       handleControllerChange,
     );
 
-    navigator.serviceWorker.ready
+    registerClassicOrDevServiceWorker()
       .then((registration) => {
         activeRegistration = registration;
 

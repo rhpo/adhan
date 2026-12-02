@@ -12,12 +12,13 @@ export default defineConfig({
 			adapter: adapter(),
 			output: { bundleStrategy: 'inline' },
 			router: { type: 'hash' },
-			paths: { relative: true }
+			paths: { relative: true },
+			serviceWorker: { register: false }
 		})
 	],
 	build: {
-		target: 'es2015',
-		cssTarget: 'chrome38',
+		target: 'chrome61',
+		cssTarget: 'chrome61',
 		assetsInlineLimit: Infinity
 	}
 });

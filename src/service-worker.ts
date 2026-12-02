@@ -6,11 +6,28 @@ import { version } from "$app/env";
 
 declare let self: ServiceWorkerGlobalScope;
 
+if (typeof globalThis === "undefined") {
+  (self as unknown as { globalThis: typeof self }).globalThis = self;
+}
+
 const CACHE_PREFIX = "adhan-cache-";
 const CACHE_NAME = `${CACHE_PREFIX}${version}`;
 
+function resolveManifestPath(entry: string | { path: string }): string {
+  const raw = typeof entry === "string" ? entry : entry.path;
+  const cleaned = raw.replace(/^\/+/, "");
+  return new URL(cleaned, self.location.href).pathname;
+}
+
+const ROOT_PATH = new URL("./", self.location.href).pathname;
+const PRERENDERED_PATHS = prerendered.map(resolveManifestPath);
 const PRECACHE_ASSETS = Array.from(
-  new Set([...immutable, ...assets, ...prerendered]),
+  new Set([
+    ROOT_PATH,
+    ...immutable.map(resolveManifestPath),
+    ...assets.map(resolveManifestPath),
+    ...PRERENDERED_PATHS,
+  ]),
 );
 const PRECACHE_SET = new Set(PRECACHE_ASSETS);
 
@@ -46,7 +63,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   // Serve versioned app shell & static assets (including photos) cache-first.
-  if (PRECACHE_SET.has(url.pathname)) {
+  if (PRECACHE_SET.has(url.pathname) && request.mode !== "navigate") {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(request);
@@ -77,12 +94,12 @@ self.addEventListener("fetch", (event) => {
           const cachedPage = await cache.match(request);
           if (cachedPage) return cachedPage;
 
-          for (const fallback of prerendered) {
+          for (const fallback of PRERENDERED_PATHS) {
             const match = await cache.match(fallback);
             if (match) return match;
           }
 
-          return (await cache.match("/")) ?? Response.error();
+          return (await cache.match(ROOT_PATH)) ?? Response.error();
         }
       }),
     );
@@ -106,7 +123,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data?.type === "SKIP_WAITING") {
+  if (event.data && event.data.type === "SKIP_WAITING") {
     void self.skipWaiting();
   }
 });

@@ -6,6 +6,7 @@
   import { pushAlert } from "../stores/alerts.svelte";
   import { formatArabicDate, resolveCurrentDate } from "../utils/clock";
   import { initOfflineSupport } from "../utils/offline";
+
   import Duaa from "./Duaa/Duaa.svelte";
   import Home from "./Home/Home.svelte";
   import Tips from "./Tips/Tips.svelte";
@@ -71,7 +72,8 @@
     } catch {
       missing.push("التخزين المحلي");
     }
-    if (typeof ResizeObserver === "undefined") missing.push("تحجيم الشاشة التلقائي");
+    if (typeof ResizeObserver === "undefined")
+      missing.push("تحجيم الشاشة التلقائي");
     if (typeof caches === "undefined") missing.push("ذاكرة التخزين المؤقت");
     if (!navigator.storage?.persist) missing.push("التخزين الدائم");
 
@@ -124,7 +126,10 @@
 
     return () => {
       window.removeEventListener("error", handleWindowError, true);
-      window.removeEventListener("unhandledrejection", handleUnhandledRejection);
+      window.removeEventListener(
+        "unhandledrejection",
+        handleUnhandledRejection,
+      );
       if (slideTimer) clearInterval(slideTimer);
       clearInterval(recalcTimer);
       cleanupOffline();
